@@ -1,0 +1,225 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8765,
+    "output_dir": "output",
+    "log_dir": "logs",
+    "max_parallel": 3,
+    "warm_tunnel": true,
+    "status_cache_seconds": 2.0
+  },
+  "active_target": "148",
+  "targets": [
+    {
+      "id": "148",
+      "label": "148 · 10.19.138.148",
+      "host": "10.19.138.148",
+      "user": "tangzh",
+      "local_port_offset": 0
+    },
+    {
+      "id": "149",
+      "label": "149 · 10.19.138.149",
+      "host": "10.19.138.149",
+      "user": "tangzh",
+      "local_port_offset": 100
+    }
+  ],
+  "ssh": {
+    "key": "~/.ssh/id_ed25519_kimi_5090",
+    "user": "tangzh",
+    "host": "10.19.138.148",
+    "ssh_bin": "",
+    "log_dir": "logs/tunnel",
+    "watchdog_interval": 15,
+    "connect_timeout": 8,
+    "ensure_timeout": 25,
+    "daemon_status_port": 13099
+  },
+  "services": {
+    "music": {
+      "label": "音乐 / 音频",
+      "kind": "audio",
+      "remote_port": 30030,
+      "local_port": 13030,
+      "base_url": "",
+      "api_key": "",
+      "health_paths": [
+        "/health",
+        "/v1/models",
+        "/"
+      ],
+      "generate_paths": [
+        "/v1/audio/speech",
+        "/v1/audio/generations"
+      ],
+      "response_type": "auto",
+      "estimated_seconds": 90,
+      "timeout": 900,
+      "payload_template": {
+        "model": "MiniMax-Music3",
+        "input": "{{lyrics}}",
+        "instructions": "{{instructions}}",
+        "audio_duration": "{{audio_duration}}",
+        "response_format": "wav",
+        "seed": 0
+      },
+      "options": {
+        "durations": [
+          10,
+          30,
+          60,
+          120,
+          180,
+          300
+        ],
+        "default_duration": 30,
+        "style_hint": "例如：轻柔钢琴、电子舞曲、中国风、电影配乐",
+        "prompt_hint": "描述想要的音乐风格：情绪、乐器、节奏、场景（会作为 instructions 发送）。",
+        "lyrics_hint": "可选歌词，支持 [verse] / [chorus] 标签；留空则发送 [instrumental]。",
+        "default_lyrics": "[instrumental]"
+      }
+    },
+    "video": {
+      "label": "视频",
+      "kind": "video",
+      "remote_port": 30010,
+      "local_port": 13010,
+      "base_url": "",
+      "api_key": "",
+      "health_paths": [
+        "/health",
+        "/v1/models",
+        "/"
+      ],
+      "generate_paths": [
+        "/v1/video/generations",
+        "/v1/chat/completions"
+      ],
+      "response_type": "auto",
+      "estimated_seconds": 120,
+      "timeout": 1200,
+      "payload_template": {
+        "model": "MiniMax-H3",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "{{prompt}}"
+              },
+              "{{first_frame_part}}",
+              "{{last_frame_part}}"
+            ]
+          }
+        ],
+        "duration": "{{duration}}",
+        "aspect_ratio": "{{aspect_ratio}}",
+        "resolution": "768p",
+        "fps": 24,
+        "response_format": "b64_json"
+      },
+      "options": {
+        "durations": [
+          4,
+          5,
+          6,
+          8,
+          10,
+          12,
+          15
+        ],
+        "default_duration": 6,
+        "aspect_ratios": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "21:9",
+          "4:3",
+          "3:4"
+        ],
+        "default_aspect_ratio": "16:9",
+        "resolution": "768p",
+        "prompt_hint": "描述画面、镜头运动与声音。支持首帧/尾帧参考图（可选）。"
+      }
+    },
+    "image": {
+      "label": "图像",
+      "kind": "image",
+      "remote_port": 30020,
+      "local_port": 13020,
+      "base_url": "",
+      "api_key": "",
+      "health_paths": [
+        "/health",
+        "/v1/models",
+        "/"
+      ],
+      "generate_paths": [
+        "/v1/images/generations",
+        "/v1/chat/completions"
+      ],
+      "response_type": "auto",
+      "estimated_seconds": 45,
+      "timeout": 900,
+      "payload_template": {
+        "model": "MiniMax-H3-Image",
+        "prompt": "{{prompt}}",
+        "negative_prompt": "{{negative_prompt}}",
+        "size": "{{size}}",
+        "aspect_ratio": "{{aspect_ratio}}",
+        "n": 1,
+        "response_format": "b64_json",
+        "image": "{{image_part}}"
+      },
+      "options": {
+        "resolutions": [
+          {
+            "label": "1024 x 1024（1MP）",
+            "value": "1024x1024"
+          },
+          {
+            "label": "1280 x 720（16:9）",
+            "value": "1280x720"
+          },
+          {
+            "label": "720 x 1280（9:16）",
+            "value": "720x1280"
+          },
+          {
+            "label": "1920 x 1080（2MP / FHD）",
+            "value": "1920x1080"
+          },
+          {
+            "label": "2048 x 2048（4MP）",
+            "value": "2048x2048"
+          },
+          {
+            "label": "2560 x 1440（2K）",
+            "value": "2560x1440"
+          },
+          {
+            "label": "4096 x 4096（16MP / 4K）",
+            "value": "4096x4096"
+          },
+          {
+            "label": "4096 x 2304（4K 16:9，约 9.4MP）",
+            "value": "4096x2304"
+          }
+        ],
+        "default_resolution": "1024x1024",
+        "aspect_ratios": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9"
+        ],
+        "default_aspect_ratio": "1:1",
+        "prompt_hint": "描述主体、风格、光线、构图。可上传参考图做编辑。"
+      }
+    }
+  }
+}

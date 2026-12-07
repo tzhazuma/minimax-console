@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+output/
+config.json.bak
+_*.json

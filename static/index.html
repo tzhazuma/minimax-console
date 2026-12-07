@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniMax 本地控制台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">MM</div>
+      <div>
+        <h1>MiniMax 本地控制台</h1>
+        <p class="sub">音乐 / 音频 · 视频 · 图像 · SSH 隧道</p>
+      </div>
+    </div>
+    <div class="status-cluster" id="statusCluster">
+      <div class="status-card" data-service="music">
+        <span class="dot checking"></span>
+        <div class="status-text">
+          <div class="status-name">音乐 / 音频</div>
+          <div class="status-detail">检查中…</div>
+          <div class="status-router">按需加载：—</div>
+        </div>
+      </div>
+      <div class="status-card" data-service="video">
+        <span class="dot checking"></span>
+        <div class="status-text">
+          <div class="status-name">视频</div>
+          <div class="status-detail">检查中…</div>
+          <div class="status-router">按需加载：—</div>
+        </div>
+      </div>
+      <div class="status-card" data-service="image">
+        <span class="dot checking"></span>
+        <div class="status-text">
+          <div class="status-name">图像</div>
+          <div class="status-detail">检查中…</div>
+          <div class="status-router">按需加载：—</div>
+        </div>
+      </div>
+      <div class="status-card tunnel-card">
+        <span class="dot checking" id="tunnelDot"></span>
+        <div class="status-text">
+          <div class="status-name">SSH 隧道</div>
+          <div class="status-detail" id="tunnelDetail">检查中…</div>
+        </div>
+        <button type="button" class="mini" id="tunnelRetry" title="建立 / 重连 SSH 隧道">重连</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="target-switch" id="targetSwitch" title="切换目标主机（148 / 149）">
+      <span class="target-label">目标</span>
+    </div>
+    <span class="tabs-divider"></span>
+    <button type="button" class="tab active" data-tab="music">音乐</button>
+    <button type="button" class="tab" data-tab="video">视频</button>
+    <button type="button" class="tab" data-tab="image">图像</button>
+    <span class="tabs-spacer"></span>
+    <button type="button" class="ghost" id="settingsBtn">高级设置</button>
+  </nav>
+
+  <main class="workspace">
+    <section class="panel form-panel">
+      <form id="genForm" autocomplete="off">
+        <div class="field">
+          <label for="prompt">提示词 <span class="hint" id="promptHint"></span></label>
+          <textarea id="prompt" rows="5" placeholder="描述你想生成的内容…"></textarea>
+          <div class="field-footer">
+            <span>Enter 提交 · Shift+Enter 换行</span>
+            <span id="promptCount">0</span>
+          </div>
+        </div>
+
+        <div class="tab-fields" data-for="music">
+          <div class="row">
+            <div class="field">
+              <label for="musicDuration">时长</label>
+              <select id="musicDuration"></select>
+            </div>
+            <div class="field">
+              <label for="musicStyle">风格提示（可选）</label>
+              <input id="musicStyle" type="text" placeholder="轻柔钢琴 / 电子舞曲 / 中国风">
+            </div>
+          </div>
+          <div class="field">
+            <label for="musicLyrics">歌词（可选）
+              <span class="hint" id="musicLyricsHint">支持 [verse] / [chorus]，留空发送 [instrumental]</span>
+            </label>
+            <textarea id="musicLyrics" rows="3" placeholder="[verse]&#10;Morning light filtering through the pine"></textarea>
+          </div>
+          <div class="field profile-field">
+            <label for="musicProfile">加载配置（按需加载）
+              <span class="hint" id="musicProfileHint">从服务端路由器实时拉取</span>
+            </label>
+            <select id="musicProfile"></select>
+            <p class="profile-desc" id="musicProfileDesc"></p>
+            <div class="profile-actions">
+              <button type="button" class="mini" data-load="music">预加载（占显存）</button>
+              <button type="button" class="mini" data-unload="music">卸载</button>
+              <span class="hint" data-loadmsg="music"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-fields hidden" data-for="video">
+          <div class="row">
+            <div class="field">
+              <label for="videoDuration">时长（4–15 秒）</label>
+              <select id="videoDuration"></select>
+            </div>
+            <div class="field">
+              <label for="videoAspect">宽高比</label>
+              <select id="videoAspect"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>首帧参考图（可选）</label>
+              <div class="file-row">
+                <input id="videoFirstFrame" type="file" accept="image/*">
+                <button type="button" class="mini hidden" id="videoFirstFrameClear">清除</button>
+              </div>
+              <div class="thumb hidden" id="videoFirstFrameThumb"><img alt="首帧预览"></div>
+            </div>
+            <div class="field">
+              <label>尾帧参考图（可选）</label>
+              <div class="file-row">
+                <input id="videoLastFrame" type="file" accept="image/*">
+                <button type="button" class="mini hidden" id="videoLastFrameClear">清除</button>
+              </div>
+              <div class="thumb hidden" id="videoLastFrameThumb"><img alt="尾帧预览"></div>
+            </div>
+          </div>
+          <p class="hint">视频固定 768p；首帧/尾帧以 data URI 方式随请求上传。</p>
+          <div class="field profile-field">
+            <label for="videoProfile">加载配置（按需加载）
+              <span class="hint" id="videoProfileHint">从服务端路由器实时拉取</span>
+            </label>
+            <select id="videoProfile"></select>
+            <p class="profile-desc" id="videoProfileDesc"></p>
+            <div class="profile-actions">
+              <button type="button" class="mini" data-load="video">预加载（占显存）</button>
+              <button type="button" class="mini" data-unload="video">卸载</button>
+              <span class="hint" data-loadmsg="video"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-fields hidden" data-for="image">
+          <div class="row">
+            <div class="field">
+              <label for="imageResolution">分辨率</label>
+              <select id="imageResolution"></select>
+            </div>
+            <div class="field">
+              <label for="imageAspect">宽高比提示</label>
+              <select id="imageAspect"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>参考图（可选，用于编辑）</label>
+            <div class="file-row">
+              <input id="imageReference" type="file" accept="image/*">
+              <button type="button" class="mini hidden" id="imageReferenceClear">清除</button>
+            </div>
+            <div class="thumb hidden" id="imageReferenceThumb"><img alt="参考图预览"></div>
+          </div>
+          <div class="field profile-field">
+            <label for="imageProfile">加载配置（按需加载）
+              <span class="hint" id="imageProfileHint">从服务端路由器实时拉取</span>
+            </label>
+            <select id="imageProfile"></select>
+            <p class="profile-desc" id="imageProfileDesc"></p>
+            <div class="profile-actions">
+              <button type="button" class="mini" data-load="image">预加载（占显存）</button>
+              <button type="button" class="mini" data-unload="image">卸载</button>
+              <span class="hint" data-loadmsg="image"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="negativePrompt">负向提示词（可选）</label>
+          <input id="negativePrompt" type="text" placeholder="不希望出现的元素">
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="submitBtn">开始生成</button>
+          <span class="hint" id="submitHint">服务离线时提交会返回明确错误。</span>
+        </div>
+      </form>
+
+      <div class="task-card" id="taskCard">
+        <div class="task-head">
+          <span id="taskPhase">暂无任务</span>
+          <span class="pill" id="taskStatus">idle</span>
+        </div>
+        <div class="progress"><div class="bar" id="progressBar"></div></div>
+        <div class="task-meta" id="taskMeta">提交后这里显示进度。</div>
+        <div class="error hidden" id="taskError"></div>
+      </div>
+    </section>
+
+    <section class="panel result-panel">
+      <div class="result-head">
+        <h2>预览</h2>
+        <a id="downloadLink" class="download hidden" download>下载产物</a>
+      </div>
+      <div id="preview" class="preview empty">
+        <p>生成结果会显示在这里。</p>
+      </div>
+
+      <div class="history-head">
+        <h2>历史记录</h2>
+        <span class="hint" id="historyCount"></span>
+      </div>
+      <div id="history" class="history">
+        <p class="hint">暂无历史记录。</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settingsDialog">
+    <div class="settings-wrap">
+      <header class="settings-head">
+        <h2>高级设置</h2>
+        <button type="button" class="mini" id="settingsClose">关闭</button>
+      </header>
+      <p class="hint">修改会写入 <code>config.json</code> 并立即生效。localhost 转发端口与 SSH 参数请直接改配置文件后重启。</p>
+      <div class="field">
+        <label for="settingsService">服务</label>
+        <select id="settingsService"></select>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="settingsBaseUrl">base_url（留空 = 走本地隧道）</label>
+          <input id="settingsBaseUrl" type="text" placeholder="http://127.0.0.1:13010">
+        </div>
+        <div class="field">
+          <label for="settingsTimeout">超时（秒）</label>
+          <input id="settingsTimeout" type="number" min="10" max="7200">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="settingsHealthPaths">健康检查路径（逗号分隔）</label>
+          <input id="settingsHealthPaths" type="text" placeholder="/health, /v1/models, /">
+        </div>
+        <div class="field">
+          <label for="settingsGeneratePaths">生成路径（逗号分隔，按顺序尝试）</label>
+          <input id="settingsGeneratePaths" type="text" placeholder="/v1/chat/completions">
+        </div>
+      </div>
+      <div class="field">
+        <label for="settingsResponseType">响应类型</label>
+        <select id="settingsResponseType">
+          <option value="auto">auto（自动识别二进制 / JSON）</option>
+          <option value="json">json</option>
+          <option value="binary">binary（直接保存响应体）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="settingsTemplate">请求模板（JSON，支持 {{prompt}} {{duration}} {{aspect_ratio}} {{size}} 等占位符）</label>
+        <textarea id="settingsTemplate" rows="10" spellcheck="false"></textarea>
+      </div>
+      <div class="settings-actions">
+        <button type="button" class="primary" id="settingsSave">保存</button>
+        <span class="hint" id="settingsStatus"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
