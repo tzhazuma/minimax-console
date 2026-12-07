@@ -251,6 +251,7 @@ def main() -> int:
     parser.add_argument("--kind", action="append", choices=sorted(MINIMAL_TASKS),
                         help="只验证这些服务（可重复）")
     parser.add_argument("--profile", default="", help="提交时使用的 load_profile（默认交给路由器）")
+    parser.add_argument("--target", default="", help="先切换到该目标（148 / 149）再检查")
     parser.add_argument("--skip-generate", action="store_true", help="只检查状态，不提交任务")
     args = parser.parse_args()
     base = args.url.rstrip("/")
@@ -264,6 +265,18 @@ def main() -> int:
         return 1
     _, health = request_json(f"{base}/api/health", timeout=5)
     record("PASS", "api/health", json.dumps(health, ensure_ascii=False))
+
+    if args.target:
+        print()
+        print(f"[1.5/5] 切换到目标 {args.target}")
+        status, payload = request_json(f"{base}/api/target", method="POST",
+                                       body={"id": args.target}, timeout=30)
+        if status == 200:
+            record("PASS", "api/target", f"已切换到 {args.target}")
+        else:
+            record("FAIL", "api/target", f"HTTP {status}: {payload.get('detail')}")
+            print("\nRESULT     : FAIL")
+            return 1
 
     print()
     print("[2/5] 目标主机")

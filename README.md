@@ -293,8 +293,8 @@ curl -X POST http://127.0.0.1:13099/ensure
 .\.venv\Scripts\python.exe verify_console.py
 # 只看状态、不提交任务
 .\.venv\Scripts\python.exe verify_console.py --skip-generate
-# 只验证某个服务 / 指定加载配置 / 指定等待上限
-.\.venv\Scripts\python.exe verify_console.py --kind music --profile auto_offload --timeout 900
+# 只验证某个服务 / 指定加载配置 / 指定目标 / 指定等待上限
+.\.venv\Scripts\python.exe verify_console.py --kind music --profile auto_offload --target 148 --timeout 900
 ```
 
 五步流程：
@@ -383,17 +383,20 @@ export PATH=/home/linuxbrew/.linuxbrew/bin:$PATH
 
 已验证：
 
-- 控制台启动、静态页面（目标切换 / profile 下拉 / 按需加载状态行）渲染正常；
+- 控制台启动、静态页面（目标切换 / profile 下拉 / 按需加载状态行 / 歌词输入）渲染正常；
 - `/api/health`、`/api/status`、`/api/targets`、`/api/config`；
 - 隧道：148 的 `13010/13020/13030` 与 149 的 `13110/13120/13130` 六条转发全部 `up`；
 - `POST /api/target` 在 148 / 149 之间切换，`/api/status` 随之切换服务地址；
 - 三个服务的路由器 `/api/status`、`/api/profiles` 可读，profile 列表按服务、按主机分别拉取；
-- 任务失败路径：远端 4xx/5xx 的真实响应片段会原样显示在任务卡片里。
+- **音乐端到端**：`verify_console.py --kind music` 提交任务 → 路由器按需加载 →
+  任务 `succeeded` → 下载到 1,763,372 字节的 `audio/wav`（HTTP 206 Range 校验通过）；
+- 任务失败路径：远端 4xx/5xx 的真实响应片段（例如 `HTTP 422 Field required: input`、
+  `HTTP 502 RemoteDisconnected`、`router_load_error … 'sglang'`）会原样显示在任务卡片里。
 
-未完成 / 受限于服务端（2026-12-08 当时的状态）：
+未完成 / 受限于服务端：
 
 - **视频、图像**：后端 `sglang` 未安装（`model load failed: [Errno 2] … 'sglang'`），
-  两个模型都无法真正加载，因此这两条生成链路无法端到端验证；
-- **音乐**：接口契约已按 `/v1/audio/speech`（`input` / `instructions` / `audio_duration`）修正，
-  但服务端后端仍在被并行重载（profile 反复切换、权重仍在下载），端到端结果以
-  `verify_console.py` 的实时输出为准。
+  两个模型都无法真正加载，因此这两条生成链路无法端到端验证。控制台本身对它们的
+  状态、profile 列表、错误透传都已验证通过。
+- 音乐链路在服务端重载 profile 期间会中断（`502 RemoteDisconnected`）——这是路由器正在
+  卸载/重启后端，不是控制台的问题；重试即可。
