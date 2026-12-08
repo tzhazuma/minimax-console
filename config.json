@@ -101,6 +101,7 @@
       "timeout": 1200,
       "payload_template": {
         "model": "MiniMax-H3",
+        "prompt": "{{prompt}}",
         "messages": [
           {
             "role": "user",
@@ -116,8 +117,10 @@
         ],
         "duration": "{{duration}}",
         "aspect_ratio": "{{aspect_ratio}}",
-        "resolution": "768p",
-        "fps": 24,
+        "resolution": "{{resolution}}",
+        "width": "{{width}}",
+        "height": "{{height}}",
+        "fps": "{{fps}}",
         "response_format": "b64_json"
       },
       "options": {
@@ -140,8 +143,28 @@
           "3:4"
         ],
         "default_aspect_ratio": "16:9",
-        "resolution": "768p",
-        "prompt_hint": "描述画面、镜头运动与声音。支持首帧/尾帧参考图（可选）。"
+        "resolutions": [
+          {
+            "value": "768p",
+            "label": "768p（标准，768×448 / 16:9）"
+          },
+          {
+            "value": "640p",
+            "label": "640p（较快，640×384 / 16:9）"
+          },
+          {
+            "value": "512p",
+            "label": "512p（最快，512×320 / 16:9）"
+          }
+        ],
+        "default_resolution": "768p",
+        "fps_choices": [
+          16,
+          24,
+          30
+        ],
+        "default_fps": 24,
+        "prompt_hint": "描述画面、镜头运动与声音。支持首帧/尾帧参考图（可选）。分辨率/帧率越高越慢、越占显存。"
       }
     },
     "image": {

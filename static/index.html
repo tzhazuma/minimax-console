@@ -119,6 +119,16 @@
           </div>
           <div class="row">
             <div class="field">
+              <label for="videoFps">帧率 (FPS)</label>
+              <select id="videoFps"></select>
+            </div>
+            <div class="field">
+              <label for="videoResolution">分辨率</label>
+              <select id="videoResolution"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
               <label>首帧参考图（可选）</label>
               <div class="file-row">
                 <input id="videoFirstFrame" type="file" accept="image/*">
@@ -135,7 +145,7 @@
               <div class="thumb hidden" id="videoLastFrameThumb"><img alt="尾帧预览"></div>
             </div>
           </div>
-          <p class="hint">视频固定 768p；首帧/尾帧以 data URI 方式随请求上传。</p>
+          <p class="hint">分辨率与帧率可调；像素尺寸按宽高比自动对齐到 64 的倍数（如图中 16:9 对应 768×448）。首帧/尾帧以 data URI 方式随请求上传。分辨率越高、帧率越高，生成越慢且越占显存。</p>
           <div class="field profile-field">
             <label for="videoProfile">加载配置（按需加载）
               <span class="hint" id="videoProfileHint">从服务端路由器实时拉取</span>
@@ -264,7 +274,7 @@
         </select>
       </div>
       <div class="field">
-        <label for="settingsTemplate">请求模板（JSON，支持 {{prompt}} {{duration}} {{aspect_ratio}} {{size}} 等占位符）</label>
+        <label for="settingsTemplate">请求模板（JSON，支持 {{prompt}} {{duration}} {{aspect_ratio}} {{resolution}} {{width}} {{height}} {{fps}} {{size}} 等占位符）</label>
         <textarea id="settingsTemplate" rows="10" spellcheck="false"></textarea>
       </div>
       <div class="settings-actions">

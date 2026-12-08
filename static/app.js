@@ -283,6 +283,11 @@ function applyConfig() {
     video.options?.default_duration);
   fillSelect($("#videoAspect"), video.options?.aspect_ratios || ["16:9", "9:16", "1:1"],
     video.options?.default_aspect_ratio);
+  fillSelect($("#videoFps"), video.options?.fps_choices || [16, 24, 30],
+    video.options?.default_fps);
+  fillSelect($("#videoResolution"),
+    video.options?.resolutions || [{ value: "768p", label: "768p" }],
+    video.options?.default_resolution);
   fillSelect($("#imageResolution"), image.options?.resolutions || [{ value: "1024x1024", label: "1024 x 1024" }],
     image.options?.default_resolution);
   fillSelect($("#imageAspect"), image.options?.aspect_ratios || ["1:1", "16:9", "9:16"],
@@ -429,7 +434,8 @@ function buildRequestBody() {
   } else if (kind === "video") {
     body.duration = Number($("#videoDuration").value);
     body.aspect_ratio = $("#videoAspect").value;
-    body.resolution = service.options?.resolution || "768p";
+    body.fps = Number($("#videoFps").value);
+    body.resolution = $("#videoResolution").value || service.options?.default_resolution || "768p";
     if (state.refs.first_frame) body.first_frame = state.refs.first_frame.dataUrl;
     if (state.refs.last_frame) body.last_frame = state.refs.last_frame.dataUrl;
   } else if (kind === "image") {
@@ -532,6 +538,7 @@ function renderTask(task) {
   if (task.params?.duration) meta.push(`时长 ${task.params.duration}s`);
   if (task.params?.aspect_ratio) meta.push(`比例 ${task.params.aspect_ratio}`);
   if (task.params?.resolution) meta.push(`分辨率 ${task.params.resolution}`);
+  if (task.params?.fps) meta.push(`帧率 ${task.params.fps}fps`);
   if (task.params?.style) meta.push(`风格：${task.params.style}`);
   if (task.params?.prompt) meta.push(`提示：${task.params.prompt}`);
   $("#taskMeta").innerHTML = meta.join(" · ");

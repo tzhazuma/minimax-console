@@ -17,6 +17,7 @@ import asyncio
 import base64
 import copy
 import json
+import math
 import mimetypes
 import os
 import re
@@ -369,14 +370,39 @@ def data_uri_base64(data_uri: str | None) -> str:
     return data_uri.split(",", 1)[1]
 
 
-def dims_from_ratio(ratio: str, height: int = 768) -> tuple[int, int]:
+VIDEO_RESOLUTION_LONG_SIDE = {"768p": 768, "640p": 640, "512p": 512}
+VIDEO_PIXEL_BUDGET = 768 * 448
+
+
+def _align64(value: float) -> int:
+    return max(128, int(math.floor(value / 64.0 + 0.5)) * 64)
+
+
+def video_dims(ratio: str, resolution: str) -> tuple[int, int]:
+    """Map an aspect ratio + resolution preset to a 64-aligned pixel size.
+
+    The preset picks the long side (768/640/512); the ratio picks the shape.
+    Sizes are snapped to multiples of 64 so they land on the usual video
+    buckets (768x448, 640x384, 512x320 ...), and the total pixel count is
+    capped so that a square-ish request does not blow up VRAM.
+    """
+    long_side = VIDEO_RESOLUTION_LONG_SIDE.get(resolution, 768)
     try:
-        w, h = ratio.lower().split(":")
-        width = int(round(height * float(w) / float(h)))
-        width = max(64, width - width % 2)
-        return width, height
-    except (ValueError, ZeroDivisionError, AttributeError):
-        return 1366, 768
+        rw, rh = ratio.lower().split(":")
+        aspect = float(rw) / float(rh)
+    except (ValueError, ZeroDivisionError):
+        aspect = 16.0 / 9.0
+    if aspect <= 0:
+        aspect = 16.0 / 9.0
+    if aspect >= 1:
+        width, height = long_side, long_side / aspect
+    else:
+        width, height = long_side * aspect, long_side
+    width, height = _align64(width), _align64(height)
+    if width * height > VIDEO_PIXEL_BUDGET:
+        shrink = math.sqrt(VIDEO_PIXEL_BUDGET / (width * height))
+        width, height = _align64(width * shrink), _align64(height * shrink)
+    return width, height
 
 
 def parse_size(size: str) -> tuple[int, int]:
@@ -406,13 +432,17 @@ def build_variables(kind: str, params: dict) -> dict:
         variables["audio_duration"] = duration
     elif kind == "video":
         ratio = params.get("aspect_ratio") or "16:9"
-        width, height = dims_from_ratio(ratio, 768)
+        resolution = params.get("resolution") or "768p"
+        width, height = video_dims(ratio, resolution)
+        fps = int(params.get("fps") or 24)
+        fps = max(8, min(60, fps))
         variables.update({
             "duration": int(params.get("duration") or 6),
             "aspect_ratio": ratio,
-            "resolution": "768p",
+            "resolution": resolution,
             "width": width,
             "height": height,
+            "fps": fps,
             "first_frame_part": image_part(params.get("first_frame")),
             "last_frame_part": image_part(params.get("last_frame")),
             "first_frame_data_uri": params.get("first_frame") or "",
@@ -606,6 +636,16 @@ def rewrite_remote_url(url: str, service: dict) -> str:
     return url
 
 
+def normalize_loopback_port(url: str, base_url: str) -> str:
+    """Backends may answer with 127.0.0.1:<internal port>; route that via our tunnel."""
+    parsed = urllib.parse.urlparse(url)
+    base = urllib.parse.urlparse(base_url)
+    host = (parsed.hostname or "").lower()
+    if host in ("127.0.0.1", "localhost", "::1") and parsed.port != base.port:
+        return urllib.parse.urlunparse(parsed._replace(scheme=base.scheme, netloc=base.netloc))
+    return url
+
+
 def download_artifact(candidate: dict, service: dict, base_url: str) -> tuple[bytes, str | None]:
     ctype = candidate.get("mime")
     if candidate["type"] == "data_uri":
@@ -629,6 +669,7 @@ def download_artifact(candidate: dict, service: dict, base_url: str) -> tuple[by
     elif url.startswith("/"):
         url = base_url + url
     url = rewrite_remote_url(url, service)
+    url = normalize_loopback_port(url, base_url)
     headers = {}
     if service.get("api_key"):
         headers["Authorization"] = f"Bearer {service['api_key']}"
@@ -1023,6 +1064,7 @@ class GenerateBody(BaseModel):
     duration: float | None = None
     aspect_ratio: str | None = None
     resolution: str | None = None
+    fps: int | None = None
     style: str | None = None
     lyrics: str | None = None
     reference_image: str | None = None
