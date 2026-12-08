@@ -439,6 +439,10 @@ def build_payload(kind: str, service: dict, params: dict) -> dict:
     template = copy.deepcopy(service.get("payload_template") or {})
     if not template:
         raise GenError("该服务的 payload_template 为空，请在高级设置里配置请求模板")
+    # A reference image is only forwarded when the backend really implements
+    # the matching endpoint; otherwise the upload would be silently dropped.
+    if params.get("reference_image") and not service.get("supports_reference_image", False):
+        raise GenError("当前后端只实现了 /v1/images/generations，参考图编辑（/v1/images/edits）暂不可用")
     payload = substitute(template, build_variables(kind, params))
     profile = (params.get("load_profile") or "").strip()
     if profile:
